@@ -69,13 +69,26 @@
   #music.on .bars i:nth-child(2) { animation-delay: .2s; } #music.on .bars i:nth-child(3) { animation-delay: .4s; }
   @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
   @media (prefers-reduced-motion: reduce) { #music.on .bars i { animation: none; height: 10px; } }
+  #cform { display: grid; gap: 12px; padding: 22px; }
+  #cform label { display: grid; gap: 6px; font: 600 14px system-ui, sans-serif; color: var(--gold2); }
+  #cform input, #cform textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: #0f0d0b; color: var(--text); font: 15px system-ui, sans-serif; }
+  #cform input:focus, #cform textarea:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+  #cform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { #cform .row2 { grid-template-columns: 1fr; } }
+  #cform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  #cform .send { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  #cform button { cursor: pointer; }
+  #cform button[disabled] { opacity: .6; cursor: wait; }
+  #cstatus { font: 15px system-ui, sans-serif; }
+  #cstatus.ok { color: #8fd18f; } #cstatus.err { color: #f08a7a; }
+  #cform .small { margin: 0; color: var(--mute); font: 13px system-ui, sans-serif; }
 </style>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="/"><img src="/assets/img/icon.png" alt="">KABOOM DEV</a>
   <nav>
-    <a href="#about">About</a><a href="#game">Master Spawner</a><a href="#videos">Videos</a><a href="#gallery">Gallery</a><a href="#links">Links</a><a href="/policy/">Privacy</a>
+    <a href="#about">About</a><a href="#game">Master Spawner</a><a href="#videos">Videos</a><a href="#gallery">Gallery</a><a href="#links">Links</a><a href="#contact">Contact</a><a href="/policy/">Privacy</a>
   </nav>
 </header>
 
@@ -147,13 +160,29 @@
     <a href="/policy/"><b>Privacy policy</b><span>What data the game uses</span></a>
     <a href="/policy/terms.html"><b>Terms</b><span>Terms of use and purchases</span></a>
     <a href="/policy/#delete-account"><b>Delete account</b><span>How to delete your data</span></a>
-    <a href="mailto:kaboomdevofficial@gmail.com"><b>Contact</b><span>kaboomdevofficial@gmail.com</span></a>
+    <a href="#contact"><b>Contact</b><span>Send us a message</span></a>
   </div>
+</section>
+
+<section id="contact">
+  <h2>Contact</h2>
+  <p class="lead">A bug, an idea or a question? Write it here and it comes straight to us. Add your e-mail if you want an answer.</p>
+  <form id="cform" class="card" novalidate>
+    <label>Title<input name="title" maxlength="120" required placeholder="e.g. Archer stuck at the gate"></label>
+    <label>Message<textarea name="message" maxlength="4000" rows="6" required placeholder="What happened, on which phone, in which mode..."></textarea></label>
+    <div class="row2">
+      <label>Name (optional)<input name="name" maxlength="60" autocomplete="name"></label>
+      <label>E-mail for the answer (optional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+    </div>
+    <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <div class="send"><button class="btn main" type="submit">Send</button><span id="cstatus" role="status"></span></div>
+    <p class="small">Your message and the e-mail you give are used only to answer you (see the <a href="/policy/">privacy policy</a>). You can also write to kaboomdevofficial@gmail.com.</p>
+  </form>
 </section>
 
 <footer>
   © 2026 Kaboom Dev ·
-  <a href="/policy/">Privacy</a><a href="/policy/terms.html">Terms</a><a href="mailto:kaboomdevofficial@gmail.com">Contact</a>
+  <a href="/policy/">Privacy</a><a href="/policy/terms.html">Terms</a><a href="#contact">Contact</a>
 </footer>
 
 <button id="music" type="button" aria-pressed="false" title="Music from the game"><span class="bars"><i></i><i></i><i></i></span><span class="label">Music: off</span></button>
@@ -176,6 +205,28 @@
     document.querySelectorAll('video').forEach(function (v) {
       v.addEventListener('play', function () { if (!a.paused) { a.pause(); a.dataset.resume = '1'; } });
       v.addEventListener('pause', function () { if (a.dataset.resume) { delete a.dataset.resume; set(true); } });
+    });
+  })();
+</script>
+<script>
+  // Contact form -> lobby server (saved there and mailed to us). text/plain keeps it a simple request (no preflight).
+  (function () {
+    var f = document.getElementById('cform'), st = document.getElementById('cstatus'), btn = f.querySelector('button');
+    function show(t, ok) { st.textContent = t; st.className = ok ? 'ok' : 'err'; }
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var E = f.elements, d = { title: E.title.value.trim(), message: E.message.value.trim(), name: E.name.value.trim(), email: E.email.value.trim(), website: E.website.value };
+      if (d.title.length < 3 || d.message.length < 10) { show('Please write a title and a message (at least 10 characters).', false); return; }
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { show('That e-mail address does not look right.', false); return; }
+      btn.disabled = true; show('Sending...', true);
+      fetch('https://lobby.masterspawner.site/contact', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+        .then(function (r) {
+          if (r.ok) { f.reset(); show('Thank you! Your message was sent.', true); }
+          else { show(r.j.error || 'Could not send. Please try again later.', false); }
+        })
+        .catch(function () { show('Could not send. Please try again later or write to kaboomdevofficial@gmail.com.', false); })
+        .then(function () { btn.disabled = false; });
     });
   })();
 </script>

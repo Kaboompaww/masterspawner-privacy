@@ -32,7 +32,17 @@
   header.top nav a { color: var(--text); text-decoration: none; opacity: .85; }
   header.top nav a:hover { color: var(--gold2); opacity: 1; }
   .hero { position: relative; min-height: min(78vh, 720px); display: grid; place-items: center; text-align: center; padding: 60px 20px;
-    background: linear-gradient(180deg, rgba(15,13,11,.25), rgba(15,13,11,.95)), url(/assets/img/heroes_close.jpg) center 30%/cover; }
+    overflow: hidden; background: #000; }
+  .hero .slides, .hero .shade { position: absolute; inset: 0; }
+  .hero .slide { position: absolute; inset: -4%; background: center 35%/cover no-repeat; opacity: 0; transition: opacity 1.6s ease; }
+  .hero .slide.on { opacity: 1; animation: kenburns 7s ease-out forwards; }
+  @keyframes kenburns { from { transform: scale(1.0) translate(0, 0); } to { transform: scale(1.08) translate(-1.5%, -1%); } }
+  .hero .shade { background: linear-gradient(180deg, rgba(15,13,11,.15) 0%, rgba(15,13,11,.35) 55%, rgba(15,13,11,.96) 100%); }
+  .hero .hero-text { position: relative; z-index: 2; }
+  .hero .dots { position: absolute; z-index: 3; bottom: 18px; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; }
+  .hero .dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid var(--gold); background: transparent; cursor: pointer; }
+  .hero .dots button.on { background: var(--gold); }
+  @media (prefers-reduced-motion: reduce) { .hero .slide.on { animation: none; } .hero .slide { transition: none; } }
   .hero h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 0; color: var(--gold2); letter-spacing: .04em; text-shadow: 0 3px 18px #000; }
   .hero p { max-width: 640px; margin: 14px auto 26px; font-size: 1.15rem; color: var(--text); text-shadow: 0 2px 10px #000; }
   .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -93,7 +103,10 @@
 </header>
 
 <div class="hero">
-  <div>
+  <div class="slides" aria-hidden="true"><div class="slide on" style="background-image:url(/assets/img/heroes_close.jpg)"></div><div class="slide" style="background-image:url(/assets/img/banner_1_Lineup.jpg)"></div><div class="slide" style="background-image:url(/assets/img/banner_6_GreystoneClose.jpg)"></div><div class="slide" style="background-image:url(/assets/img/banner_3_WardenClose.jpg)"></div><div class="slide" style="background-image:url(/assets/img/banner_5_Cleave.jpg)"></div><div class="slide" style="background-image:url(/assets/img/banner_7_LichClose.jpg)"></div><div class="slide" style="background-image:url(/assets/img/heroes_abilities.jpg)"></div></div>
+  <div class="shade"></div>
+  <div class="dots"><button type="button" aria-label="Picture 1" class="on"></button><button type="button" aria-label="Picture 2"></button><button type="button" aria-label="Picture 3"></button><button type="button" aria-label="Picture 4"></button><button type="button" aria-label="Picture 5"></button><button type="button" aria-label="Picture 6"></button><button type="button" aria-label="Picture 7"></button></div>
+  <div class="hero-text">
     <h1>Master Spawner</h1>
     <p>Build the buildings, spawn the armies, conquer the forest. A fantasy strategy game for Android by Kaboom Dev.</p>
     <div class="btns">
@@ -228,6 +241,21 @@
         .catch(function () { show('Could not send. Please try again later or write to kaboomdevofficial@gmail.com.', false); })
         .then(function () { btn.disabled = false; });
     });
+  })();
+</script>
+<script>
+  // Banner: pictures from the game, one after another every 6 s (dots to jump), slow zoom on each.
+  (function () {
+    var sl = document.querySelectorAll('.hero .slide'), dt = document.querySelectorAll('.hero .dots button'), i = 0, t;
+    function go(n) {
+      sl[i].classList.remove('on'); dt[i].classList.remove('on');
+      i = (n + sl.length) % sl.length;
+      void sl[i].offsetWidth;   // restart the zoom
+      sl[i].classList.add('on'); dt[i].classList.add('on');
+    }
+    function auto() { clearInterval(t); t = setInterval(function () { go(i + 1); }, 6000); }
+    dt.forEach(function (b, n) { b.addEventListener('click', function () { go(n); auto(); }); });
+    auto();
   })();
 </script>
 </body>
